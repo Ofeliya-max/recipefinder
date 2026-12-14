@@ -1,0 +1,528 @@
+/* ===============================================================
+   RecipeFinder - style.css
+   Warm kitchen colours: cream paper, tomato red, olive green.
+   =============================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  background: #fbf6ee;
+  color: #3b2f2a;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: normal;
+}
+
+a {
+  color: #b5452b;
+}
+
+/* ---------- top bar ---------- */
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 40px;
+  background: #fbf6ee;
+  border-bottom: 1px solid #eadfce;
+}
+
+.logo {
+  font-family: Georgia, serif;
+  font-size: 26px;
+  color: #b5452b;
+  text-decoration: none;
+}
+
+.menu a {
+  margin-left: 24px;
+  color: #3b2f2a;
+  text-decoration: none;
+}
+
+.menu a:hover {
+  color: #b5452b;
+}
+
+/* ---------- big photo ---------- */
+.hero {
+  height: 360px;
+  background-image: url("https://www.themealdb.com/images/media/meals/g373701551450225.jpg");
+  background-color: #7a4b32;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: flex-end;
+}
+
+.hero-text {
+  background: rgba(40, 25, 18, 0.65);
+  color: #fff8ef;
+  padding: 24px 40px 30px;
+  width: 100%;
+}
+
+.hero-text h1 {
+  margin: 0 0 6px;
+  font-size: 40px;
+}
+
+.hero-text p {
+  margin: 0 0 16px;
+  max-width: 560px;
+}
+
+.hero-button {
+  display: inline-block;
+  background: #e0a93b;
+  color: #3b2f2a;
+  padding: 10px 22px;
+  border-radius: 30px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+/* ---------- page ---------- */
+main {
+  max-width: 980px;
+  margin: 30px auto;
+  padding: 0 18px;
+}
+
+.panel {
+  background: white;
+  border: 1px solid #eadfce;
+  border-radius: 4px;
+  padding: 26px 30px;
+  margin-bottom: 28px;
+}
+
+.panel.quiet {
+  background: #f6eee2;
+}
+
+h2 {
+  margin-top: 0;
+  font-size: 28px;
+  color: #3b2f2a;
+}
+
+.hint {
+  color: #8a7768;
+  font-size: 14px;
+}
+
+/* ---------- form ---------- */
+.row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.row .ing-name {
+  flex: 3;
+}
+
+.row .ing-qty {
+  flex: 1;
+}
+
+input,
+select {
+  padding: 9px 10px;
+  border: 1px solid #d9cbb7;
+  border-radius: 3px;
+  font-size: 15px;
+  background: #fffdf9;
+  font-family: inherit;
+}
+
+input:focus,
+select:focus {
+  outline: 2px solid #e0a93b;
+}
+
+.options {
+  display: flex;
+  gap: 40px;
+  margin: 22px 0;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.option-box label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+#servings {
+  width: 90px;
+}
+
+fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+legend {
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+
+/* flavor buttons */
+.chip {
+  display: inline-block;
+  border: 1px solid #d9cbb7;
+  border-radius: 20px;
+  padding: 5px 14px;
+  margin-right: 6px;
+  cursor: pointer;
+  background: #fffdf9;
+}
+
+/* stop the "label" rule above from stacking these */
+.option-box .chip {
+  display: inline-block;
+  font-weight: normal;
+}
+
+.chip:hover {
+  border-color: #b5452b;
+}
+
+.chip input {
+  margin-right: 4px;
+}
+
+/* ---------- buttons ---------- */
+button {
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+}
+
+.main-button {
+  background: #b5452b;
+  color: white;
+  border: none;
+  border-radius: 30px;
+  padding: 11px 28px;
+  font-size: 16px;
+}
+
+.main-button:hover {
+  background: #963820;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  color: #b5452b;
+  padding: 6px 4px;
+  text-decoration: underline;
+}
+
+.buttons button {
+  margin-right: 12px;
+}
+
+.remove {
+  background: none;
+  border: none;
+  color: #a89482;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.remove:hover {
+  color: #b5452b;
+}
+
+/* ---------- errors ---------- */
+.errors {
+  background: #fbe9e4;
+  color: #963820;
+  border-left: 4px solid #b5452b;
+  padding: 10px 14px 10px 32px;
+}
+
+/* ---------- results as photo cards ---------- */
+.result-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.result-grid li {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #eadfce;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #fffdf9;
+  text-align: left;
+}
+
+.result-grid li:hover {
+  box-shadow: 0 4px 12px rgba(60, 40, 20, 0.15);
+}
+
+.thumb {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+  background: #e9dccb;
+}
+
+/* everything under the photo lines up on the left */
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 12px;
+}
+
+/* title on the left, score on the right of the same line */
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card-top strong {
+  font-family: Georgia, serif;
+  font-weight: normal;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.score {
+  flex-shrink: 0;
+  background: #fbe9e4;
+  color: #b5452b;
+  font-weight: bold;
+  padding: 1px 9px;
+  border-radius: 20px;
+  font-size: 14px;
+}
+
+.small {
+  color: #8a7768;
+  font-size: 13px;
+}
+
+.kcal-line {
+  color: #6b7d3a;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+/* ---------- recipe page ---------- */
+.detail-photo {
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+  display: block;
+  margin: 12px 0 16px;
+  background: #e9dccb;
+}
+
+/* calorie panel: two boxes side by side */
+.calories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 6px 0 20px;
+}
+
+.kcal-tile {
+  background: #f1f4e6;
+  border: 1px solid #d8dfbf;
+  border-radius: 4px;
+  padding: 10px 16px;
+  color: #4f5c2a;
+}
+
+.kcal-number {
+  font-size: 26px;
+  font-weight: bold;
+  margin-right: 2px;
+}
+
+.detail-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+th,
+td {
+  border-bottom: 1px solid #eee3d3;
+  padding: 7px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+
+/* same column widths in every recipe, so the amounts line up */
+#detail-ingredients {
+  table-layout: fixed;
+}
+
+#detail-ingredients th:first-child {
+  width: 46%;
+}
+
+th {
+  font-size: 13px;
+  color: #8a7768;
+  font-weight: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.short {
+  color: #b5452b;
+  font-weight: bold;
+}
+
+.ok {
+  color: #6b7d3a;
+  font-weight: bold;
+}
+
+.missing {
+  background: #fdf3dc;
+  border-left: 4px solid #e0a93b;
+  padding: 10px 14px;
+  margin-top: 16px;
+}
+
+.steps li {
+  margin-bottom: 10px;
+}
+
+/* ---------- recipe book ---------- */
+.book {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.recipe {
+  border: 1px solid #eadfce;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fffdf9;
+}
+
+.photo-box {
+  height: 170px;
+  background: #e9dccb;
+}
+
+.recipe-photo {
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  display: block;
+}
+
+.recipe-text {
+  padding: 10px 14px 12px;
+}
+
+.recipe-title {
+  margin: 0;
+  font-size: 19px;
+}
+
+.recipe-info {
+  margin: 0 0 6px;
+  color: #8a7768;
+  font-size: 14px;
+}
+
+.recipe details summary {
+  color: #b5452b;
+  font-size: 14px;
+}
+
+.recipe ul,
+.recipe ol {
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+/* ---------- help ---------- */
+#faq details {
+  border-bottom: 1px solid #e3d6c3;
+  padding: 10px 0;
+}
+
+#faq summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+
+summary {
+  cursor: pointer;
+}
+
+/* ---------- footer ---------- */
+.bottom {
+  text-align: center;
+  color: #8a7768;
+  padding: 26px;
+  font-size: 14px;
+  border-top: 1px solid #eadfce;
+}
+
+.credit {
+  font-size: 12px;
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 700px) {
+  .top {
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  .menu a {
+    margin: 0 10px;
+  }
+
+  .hero-text h1 {
+    font-size: 30px;
+  }
+
+  .detail-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+}

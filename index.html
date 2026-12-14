@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="RecipeFinder suggests recipes from the ingredients you already have.">
+  <title>RecipeFinder</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- top bar -->
+  <header class="top">
+    <a href="#" class="logo">RecipeFinder</a>
+    <nav class="menu">
+      <a href="#input-screen">Find a recipe</a>
+      <a href="#recipe-book">All recipes</a>
+      <a href="#faq">Help</a>
+    </nav>
+  </header>
+
+  <!-- big photo at the top of the page -->
+  <section class="hero">
+    <div class="hero-text">
+      <h1>What's in your fridge tonight?</h1>
+      <p>
+        Type in what you've got, how many people you're feeding and what
+        you're in the mood for. I'll find the recipes you can actually make.
+      </p>
+      <a href="#input-screen" class="hero-button">Start cooking</a>
+    </div>
+  </section>
+
+  <main>
+
+    <!-- SCREEN 1: what the user has (SC1 - SC4) -->
+    <section id="input-screen" class="panel">
+      <h2>What have you got?</h2>
+      <p class="hint">One ingredient per line, for example <em>tomato · 3 · pcs</em> or <em>pasta · 0.5 · kg</em>.</p>
+
+      <!-- script.js adds the ingredient rows in here -->
+      <div id="ingredient-rows"></div>
+
+      <button type="button" id="add-row" class="link-button">+ add another ingredient</button>
+
+      <div class="options">
+        <div class="option-box">
+          <label for="servings">How many people?</label>
+          <input id="servings" type="number" min="1" max="20" value="2">
+        </div>
+
+        <fieldset class="option-box">
+          <legend>What are you craving?</legend>
+          <label class="chip"><input type="radio" name="flavor" value="sweet"> Sweet</label>
+          <label class="chip"><input type="radio" name="flavor" value="sour"> Sour</label>
+          <label class="chip"><input type="radio" name="flavor" value="spicy"> Spicy</label>
+          <label class="chip"><input type="radio" name="flavor" value="salty"> Salty</label>
+        </fieldset>
+      </div>
+
+      <!-- anything typed wrong shows up here -->
+      <ul id="errors" class="errors" hidden></ul>
+
+      <div class="buttons">
+        <button type="button" id="find" class="main-button">Find recipes</button>
+        <button type="button" id="clear" class="link-button">clear everything</button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: ranked list (SC5 - SC7) -->
+    <section id="results-screen" class="panel" hidden>
+      <h2>Here's what you can make</h2>
+      <p id="results-summary" class="hint"></p>
+      <ol id="results" class="result-grid"></ol>
+    </section>
+
+    <!-- SCREEN 3: one recipe (SC8 - SC10) -->
+    <section id="detail-screen" class="panel" hidden>
+      <button type="button" id="back" class="link-button">&larr; back to the list</button>
+
+      <img id="detail-photo" class="detail-photo" src="" alt="">
+
+      <h2 id="detail-title"></h2>
+      <div id="detail-calories" class="calories"></div>
+
+      <div class="detail-columns">
+        <div>
+          <h3>Ingredients for <span id="detail-servings"></span> people</h3>
+          <table id="detail-ingredients">
+            <thead>
+              <tr>
+                <th>Ingredient</th>
+                <th>You need</th>
+                <th>You have</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <div id="detail-missing" class="missing"></div>
+        </div>
+
+        <div>
+          <h3>Method</h3>
+          <ol id="detail-steps" class="steps"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- little guide to the units -->
+    <section id="unit-guide" class="panel quiet">
+      <h2>A note on units</h2>
+      <p>
+        Use whatever unit you like from the list. Everything gets turned into
+        grams, millilitres or pieces before it's compared with the recipes.
+      </p>
+      <table class="unit-table">
+        <thead>
+          <tr>
+            <th>Unit</th>
+            <th>What it means</th>
+            <th>Worth</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>g</td>
+            <td>grams</td>
+            <td>-</td>
+          </tr>
+          <tr>
+            <td>kg</td>
+            <td>kilograms</td>
+            <td>1000 g</td>
+          </tr>
+          <tr>
+            <td>ml</td>
+            <td>millilitres</td>
+            <td>-</td>
+          </tr>
+          <tr>
+            <td>l</td>
+            <td>litres</td>
+            <td>1000 ml</td>
+          </tr>
+          <tr>
+            <td>tbsp</td>
+            <td>tablespoon</td>
+            <td>15 ml</td>
+          </tr>
+          <tr>
+            <td>tsp</td>
+            <td>teaspoon</td>
+            <td>5 ml</td>
+          </tr>
+          <tr>
+            <td>pcs</td>
+            <td>pieces: eggs, lemons, cloves of garlic...</td>
+            <td>-</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="hint">
+        Garlic, onions and eggs are counted in pieces in my recipes, so type
+        "2 pcs garlic" rather than "10 g garlic".
+      </p>
+    </section>
+
+    <!-- RECIPE BOOK
+         script.js reads every <article class="recipe"> in here.
+         To add a recipe, copy one article and change the values:
+           - data-serves = how many people the amounts are for
+           - data-amount is in g, ml or pcs
+           - data-kcal = calories in 100 g / 100 ml, or in one piece
+           - flavor levels go from 0 (none) to 5 (very strong)
+         (2. Recipe data - SC5, SC6, SC8, SC9, SC10) -->
+    <section id="recipe-book" class="panel">
+      <h2>All 40 recipes</h2>
+      <p class="hint">Everything RecipeFinder can suggest. Tap a recipe to see what goes in it.</p>
+
+      <div id="book-list" class="book">
+
+      <!-- 1. Tomato and Garlic Pasta -->
+      <article class="recipe"
+               data-id="tomato-pasta"
+               data-serves="2"
+               data-sweet="1" data-sour="2" data-spicy="1" data-salty="3">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/ustsqw1468250014.jpg" alt="Tomato and Garlic Pasta" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Tomato and Garlic Pasta</h3>
+          <p class="recipe-info">Serves 2</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="pasta" data-amount="200" data-unit="g" data-kcal="358">200 g pasta</li>
+              <li data-name="tomato" data-amount="3" data-unit="pcs" data-kcal="22">3 tomato</li>
+              <li data-name="garlic" data-amount="2" data-unit="pcs" data-kcal="4">2 garlic</li>
+              <li data-name="olive oil" data-amount="20" data-unit="ml" data-kcal="884">20 ml olive oil</li>
+              <li data-name="salt" data-amount="3" data-unit="g" data-kcal="0">3 g salt</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Boil the pasta in salted water until soft.</li>
+              <li>Chop the tomatoes and slice the garlic.</li>
+              <li>Fry the garlic in olive oil for one minute, then add the tomatoes.</li>
+              <li>Cook for 8 minutes, then mix in the drained pasta.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 2. Egg Fried Rice -->
+      <article class="recipe"
+               data-id="egg-fried-rice"
+               data-serves="2"
+               data-sweet="1" data-sour="0" data-spicy="1" data-salty="4">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/wuyd2h1765655837.jpg" alt="Egg Fried Rice" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Egg Fried Rice</h3>
+          <p class="recipe-info">Serves 2</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="rice" data-amount="150" data-unit="g" data-kcal="130">150 g rice</li>
+              <li data-name="egg" data-amount="2" data-unit="pcs" data-kcal="72">2 egg</li>
+              <li data-name="soy sauce" data-amount="30" data-unit="ml" data-kcal="53">30 ml soy sauce</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="sunflower oil" data-amount="15" data-unit="ml" data-kcal="884">15 ml sunflower oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Cook the rice and let it cool.</li>
+              <li>Fry the chopped onion in oil until soft.</li>
+              <li>Push the onion to one side and scramble the eggs.</li>
+              <li>Add the rice and soy sauce and stir-fry for 3 minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 3. Lemon Chicken -->
+      <article class="recipe"
+               data-id="lemon-chicken"
+               data-serves="4"
+               data-sweet="1" data-sour="5" data-spicy="0" data-salty="2">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/4hzyvq1763792564.jpg" alt="Lemon Chicken" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Lemon Chicken</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="chicken breast" data-amount="600" data-unit="g" data-kcal="165">600 g chicken breast</li>
+              <li data-name="lemon" data-amount="2" data-unit="pcs" data-kcal="17">2 lemon</li>
+              <li data-name="garlic" data-amount="3" data-unit="pcs" data-kcal="4">3 garlic</li>
+              <li data-name="olive oil" data-amount="30" data-unit="ml" data-kcal="884">30 ml olive oil</li>
+              <li data-name="honey" data-amount="20" data-unit="g" data-kcal="304">20 g honey</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Mix lemon juice, crushed garlic, honey and olive oil.</li>
+              <li>Coat the chicken and leave it for 20 minutes.</li>
+              <li>Bake at 200 °C for 25 minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 4. Spicy Bean Chilli -->
+      <article class="recipe"
+               data-id="chilli-beans"
+               data-serves="4"
+               data-sweet="1" data-sour="1" data-spicy="5" data-salty="2">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/wqurxy1511453156.jpg" alt="Spicy Bean Chilli" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Spicy Bean Chilli</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="kidney beans" data-amount="400" data-unit="g" data-kcal="127">400 g kidney beans</li>
+              <li data-name="tomato" data-amount="4" data-unit="pcs" data-kcal="22">4 tomato</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="chilli pepper" data-amount="2" data-unit="pcs" data-kcal="18">2 chilli pepper</li>
+              <li data-name="sunflower oil" data-amount="15" data-unit="ml" data-kcal="884">15 ml sunflower oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Fry the onion and chopped chilli in oil.</li>
+              <li>Add the chopped tomatoes and cook for 5 minutes.</li>
+              <li>Add the drained beans and simmer for 20 minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 5. Pancakes -->
+      <article class="recipe"
+               data-id="pancakes"
+               data-serves="4"
+               data-sweet="4" data-sour="0" data-spicy="0" data-salty="1">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/rwuyqx1511383174.jpg" alt="Pancakes" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Pancakes</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="flour" data-amount="200" data-unit="g" data-kcal="364">200 g flour</li>
+              <li data-name="milk" data-amount="300" data-unit="ml" data-kcal="64">300 ml milk</li>
+              <li data-name="egg" data-amount="2" data-unit="pcs" data-kcal="72">2 egg</li>
+              <li data-name="sugar" data-amount="30" data-unit="g" data-kcal="387">30 g sugar</li>
+              <li data-name="butter" data-amount="20" data-unit="g" data-kcal="717">20 g butter</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Whisk the flour, sugar, milk and eggs into a smooth batter.</li>
+              <li>Melt a little butter in a pan.</li>
+              <li>Pour in a ladle of batter and cook each side for 1 minute.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 6. Banana Honey Smoothie -->
+      <article class="recipe"
+               data-id="banana-smoothie"
+               data-serves="2"
+               data-sweet="5" data-sour="1" data-spicy="0" data-salty="0">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/pjbaq11784731571.jpg" alt="Banana Honey Smoothie" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Banana Honey Smoothie</h3>
+          <p class="recipe-info">Serves 2</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="banana" data-amount="2" data-unit="pcs" data-kcal="105">2 banana</li>
+              <li data-name="milk" data-amount="400" data-unit="ml" data-kcal="64">400 ml milk</li>
+              <li data-name="honey" data-amount="15" data-unit="g" data-kcal="304">15 g honey</li>
+              <li data-name="yogurt" data-amount="100" data-unit="g" data-kcal="61">100 g yogurt</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Peel the bananas.</li>
+              <li>Blend everything for 30 seconds until smooth.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 7. Greek Salad -->
+      <article class="recipe"
+               data-id="greek-salad"
+               data-serves="2"
+               data-sweet="1" data-sour="3" data-spicy="0" data-salty="4">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/bqx8mc1782684286.jpg" alt="Greek Salad" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Greek Salad</h3>
+          <p class="recipe-info">Serves 2</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="cucumber" data-amount="1" data-unit="pcs" data-kcal="45">1 cucumber</li>
+              <li data-name="tomato" data-amount="2" data-unit="pcs" data-kcal="22">2 tomato</li>
+              <li data-name="feta cheese" data-amount="100" data-unit="g" data-kcal="264">100 g feta cheese</li>
+              <li data-name="olive oil" data-amount="20" data-unit="ml" data-kcal="884">20 ml olive oil</li>
+              <li data-name="lemon" data-amount="1" data-unit="pcs" data-kcal="17">1 lemon</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Cut the cucumber and tomatoes into chunks.</li>
+              <li>Add the crumbled feta.</li>
+              <li>Dress with olive oil and lemon juice.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 8. Spicy Omelette -->
+      <article class="recipe"
+               data-id="spicy-omelette"
+               data-serves="1"
+               data-sweet="0" data-sour="0" data-spicy="4" data-salty="3">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/hqaejl1695738653.jpg" alt="Spicy Omelette" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Spicy Omelette</h3>
+          <p class="recipe-info">Serves 1</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="egg" data-amount="3" data-unit="pcs" data-kcal="72">3 egg</li>
+              <li data-name="chilli pepper" data-amount="1" data-unit="pcs" data-kcal="18">1 chilli pepper</li>
+              <li data-name="onion" data-amount="0.5" data-unit="pcs" data-kcal="44">0.5 onion</li>
+              <li data-name="butter" data-amount="10" data-unit="g" data-kcal="717">10 g butter</li>
+              <li data-name="salt" data-amount="1" data-unit="g" data-kcal="0">1 g salt</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Beat the eggs with the salt.</li>
+              <li>Fry the chopped onion and chilli in butter.</li>
+              <li>Pour in the eggs and cook until set.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 9. Sweet and Sour Chicken -->
+      <article class="recipe"
+               data-id="sweet-sour-chicken"
+               data-serves="4"
+               data-sweet="4" data-sour="4" data-spicy="1" data-salty="2">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/arzs741766434335.jpg" alt="Sweet and Sour Chicken" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Sweet and Sour Chicken</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="chicken breast" data-amount="500" data-unit="g" data-kcal="165">500 g chicken breast</li>
+              <li data-name="pineapple" data-amount="200" data-unit="g" data-kcal="50">200 g pineapple</li>
+              <li data-name="vinegar" data-amount="40" data-unit="ml" data-kcal="18">40 ml vinegar</li>
+              <li data-name="sugar" data-amount="40" data-unit="g" data-kcal="387">40 g sugar</li>
+              <li data-name="soy sauce" data-amount="20" data-unit="ml" data-kcal="53">20 ml soy sauce</li>
+              <li data-name="sunflower oil" data-amount="20" data-unit="ml" data-kcal="884">20 ml sunflower oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Fry the chicken pieces in oil until golden.</li>
+              <li>Mix vinegar, sugar and soy sauce into a sauce.</li>
+              <li>Add the pineapple and sauce and simmer for 5 minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 10. Red Lentil Soup -->
+      <article class="recipe"
+               data-id="lentil-soup"
+               data-serves="4"
+               data-sweet="1" data-sour="1" data-spicy="2" data-salty="3">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/wuxrtu1483564410.jpg" alt="Red Lentil Soup" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Red Lentil Soup</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="red lentils" data-amount="250" data-unit="g" data-kcal="352">250 g red lentils</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="carrot" data-amount="2" data-unit="pcs" data-kcal="25">2 carrot</li>
+              <li data-name="vegetable stock" data-amount="1000" data-unit="ml" data-kcal="5">1000 ml vegetable stock</li>
+              <li data-name="salt" data-amount="4" data-unit="g" data-kcal="0">4 g salt</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Fry the chopped onion and carrot for 5 minutes.</li>
+              <li>Add the rinsed lentils and stock.</li>
+              <li>Simmer for 25 minutes, season and blend.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 11. Garlic Roast Potatoes -->
+      <article class="recipe"
+               data-id="garlic-potatoes"
+               data-serves="4"
+               data-sweet="0" data-sour="0" data-spicy="1" data-salty="4">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/1550441882.jpg" alt="Garlic Roast Potatoes" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Garlic Roast Potatoes</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="potato" data-amount="800" data-unit="g" data-kcal="77">800 g potato</li>
+              <li data-name="garlic" data-amount="4" data-unit="pcs" data-kcal="4">4 garlic</li>
+              <li data-name="olive oil" data-amount="40" data-unit="ml" data-kcal="884">40 ml olive oil</li>
+              <li data-name="salt" data-amount="5" data-unit="g" data-kcal="0">5 g salt</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Cut the potatoes into chunks and boil for 8 minutes.</li>
+              <li>Toss with olive oil, crushed garlic and salt.</li>
+              <li>Roast at 210 °C for 35 minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 12. Yogurt Fruit Bowl -->
+      <article class="recipe"
+               data-id="yogurt-fruit-bowl"
+               data-serves="1"
+               data-sweet="4" data-sour="2" data-spicy="0" data-salty="0">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/oe8rg51699014028.jpg" alt="Yogurt Fruit Bowl" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Yogurt Fruit Bowl</h3>
+          <p class="recipe-info">Serves 1</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="yogurt" data-amount="150" data-unit="g" data-kcal="61">150 g yogurt</li>
+              <li data-name="banana" data-amount="1" data-unit="pcs" data-kcal="105">1 banana</li>
+              <li data-name="honey" data-amount="10" data-unit="g" data-kcal="304">10 g honey</li>
+              <li data-name="oats" data-amount="30" data-unit="g" data-kcal="389">30 g oats</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Spoon the yogurt into a bowl.</li>
+              <li>Top with sliced banana and oats.</li>
+              <li>Drizzle with honey.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 13. Vegetable Stir Fry -->
+      <article class="recipe"
+               data-id="veg-stir-fry"
+               data-serves="2"
+               data-sweet="1" data-sour="0" data-spicy="2" data-salty="4">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/minfsc1763766806.jpg" alt="Vegetable Stir Fry" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Vegetable Stir Fry</h3>
+          <p class="recipe-info">Serves 2</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="broccoli" data-amount="200" data-unit="g" data-kcal="34">200 g broccoli</li>
+              <li data-name="carrot" data-amount="2" data-unit="pcs" data-kcal="25">2 carrot</li>
+              <li data-name="soy sauce" data-amount="20" data-unit="ml" data-kcal="53">20 ml soy sauce</li>
+              <li data-name="garlic" data-amount="2" data-unit="pcs" data-kcal="4">2 garlic</li>
+              <li data-name="sunflower oil" data-amount="15" data-unit="ml" data-kcal="884">15 ml sunflower oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Cut the broccoli into small pieces and slice the carrots.</li>
+              <li>Heat the oil in a wok or large pan.</li>
+              <li>Fry the garlic for 30 seconds, then add the vegetables.</li>
+              <li>Stir-fry for 5 minutes and add the soy sauce at the end.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 14. Mushroom Risotto -->
+      <article class="recipe"
+               data-id="mushroom-risotto"
+               data-serves="4"
+               data-sweet="1" data-sour="0" data-spicy="0" data-salty="3">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/xxrxux1503070723.jpg" alt="Mushroom Risotto" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Mushroom Risotto</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="rice" data-amount="300" data-unit="g" data-kcal="130">300 g rice</li>
+              <li data-name="mushroom" data-amount="250" data-unit="g" data-kcal="22">250 g mushroom</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="vegetable stock" data-amount="1000" data-unit="ml" data-kcal="5">1000 ml vegetable stock</li>
+              <li data-name="butter" data-amount="30" data-unit="g" data-kcal="717">30 g butter</li>
+              <li data-name="parmesan cheese" data-amount="50" data-unit="g" data-kcal="431">50 g parmesan cheese</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Fry the chopped onion and mushrooms in the butter.</li>
+              <li>Add the rice and stir for one minute.</li>
+              <li>Add the stock a little at a time, stirring, for about 20 minutes.</li>
+              <li>Stir in the parmesan before serving.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 15. Chicken Curry -->
+      <article class="recipe"
+               data-id="chicken-curry"
+               data-serves="4"
+               data-sweet="1" data-sour="1" data-spicy="4" data-salty="2">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/wyxwsp1486979827.jpg" alt="Chicken Curry" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Chicken Curry</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="chicken breast" data-amount="500" data-unit="g" data-kcal="165">500 g chicken breast</li>
+              <li data-name="onion" data-amount="2" data-unit="pcs" data-kcal="44">2 onion</li>
+              <li data-name="curry powder" data-amount="15" data-unit="g" data-kcal="325">15 g curry powder</li>
+              <li data-name="tomato" data-amount="3" data-unit="pcs" data-kcal="22">3 tomato</li>
+              <li data-name="coconut milk" data-amount="400" data-unit="ml" data-kcal="197">400 ml coconut milk</li>
+              <li data-name="sunflower oil" data-amount="20" data-unit="ml" data-kcal="884">20 ml sunflower oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Fry the chopped onion in oil until golden.</li>
+              <li>Add the curry powder and the chicken pieces and cook for 5 minutes.</li>
+              <li>Add the chopped tomatoes and the coconut milk.</li>
+              <li>Simmer for 20 minutes until the chicken is cooked.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 16. Guacamole -->
+      <article class="recipe"
+               data-id="guacamole"
+               data-serves="4"
+               data-sweet="0" data-sour="3" data-spicy="2" data-salty="2">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/flrajf1762341295.jpg" alt="Guacamole" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Guacamole</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="avocado" data-amount="3" data-unit="pcs" data-kcal="240">3 avocado</li>
+              <li data-name="lime" data-amount="1" data-unit="pcs" data-kcal="20">1 lime</li>
+              <li data-name="tomato" data-amount="1" data-unit="pcs" data-kcal="22">1 tomato</li>
+              <li data-name="onion" data-amount="0.5" data-unit="pcs" data-kcal="44">0.5 onion</li>
+              <li data-name="chilli pepper" data-amount="1" data-unit="pcs" data-kcal="18">1 chilli pepper</li>
+              <li data-name="salt" data-amount="2" data-unit="g" data-kcal="0">2 g salt</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Mash the avocados in a bowl.</li>
+              <li>Finely chop the tomato, onion and chilli and mix them in.</li>
+              <li>Add the lime juice and salt and stir.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 17. Cocoa Mug Cake -->
+      <article class="recipe"
+               data-id="mug-cake"
+               data-serves="1"
+               data-sweet="5" data-sour="0" data-spicy="0" data-salty="0">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/tqtywx1468317395.jpg" alt="Cocoa Mug Cake" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Cocoa Mug Cake</h3>
+          <p class="recipe-info">Serves 1</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="flour" data-amount="40" data-unit="g" data-kcal="364">40 g flour</li>
+              <li data-name="sugar" data-amount="30" data-unit="g" data-kcal="387">30 g sugar</li>
+              <li data-name="cocoa powder" data-amount="15" data-unit="g" data-kcal="228">15 g cocoa powder</li>
+              <li data-name="milk" data-amount="45" data-unit="ml" data-kcal="64">45 ml milk</li>
+              <li data-name="butter" data-amount="15" data-unit="g" data-kcal="717">15 g butter</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Melt the butter in a large mug.</li>
+              <li>Stir in the flour, sugar, cocoa powder and milk.</li>
+              <li>Microwave for 70 seconds and leave to cool for a minute.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 18. Tomato Soup -->
+      <article class="recipe"
+               data-id="tomato-soup"
+               data-serves="4"
+               data-sweet="1" data-sour="3" data-spicy="0" data-salty="3">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/stpuws1511191310.jpg" alt="Tomato Soup" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Tomato Soup</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="tomato" data-amount="8" data-unit="pcs" data-kcal="22">8 tomato</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="garlic" data-amount="2" data-unit="pcs" data-kcal="4">2 garlic</li>
+              <li data-name="vegetable stock" data-amount="750" data-unit="ml" data-kcal="5">750 ml vegetable stock</li>
+              <li data-name="olive oil" data-amount="20" data-unit="ml" data-kcal="884">20 ml olive oil</li>
+              <li data-name="salt" data-amount="3" data-unit="g" data-kcal="0">3 g salt</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Fry the onion and garlic in the olive oil.</li>
+              <li>Add the chopped tomatoes and cook for 5 minutes.</li>
+              <li>Add the stock and simmer for 20 minutes.</li>
+              <li>Blend until smooth and season with salt.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 19. French Toast -->
+      <article class="recipe"
+               data-id="french-toast"
+               data-serves="2"
+               data-sweet="4" data-sour="0" data-spicy="0" data-salty="1">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/927vvp1779732018.jpg" alt="French Toast" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">French Toast</h3>
+          <p class="recipe-info">Serves 2</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="bread" data-amount="4" data-unit="pcs" data-kcal="80">4 bread</li>
+              <li data-name="egg" data-amount="2" data-unit="pcs" data-kcal="72">2 egg</li>
+              <li data-name="milk" data-amount="100" data-unit="ml" data-kcal="64">100 ml milk</li>
+              <li data-name="sugar" data-amount="10" data-unit="g" data-kcal="387">10 g sugar</li>
+              <li data-name="butter" data-amount="15" data-unit="g" data-kcal="717">15 g butter</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Whisk the eggs, milk and sugar in a shallow dish.</li>
+              <li>Soak each slice of bread in the mixture.</li>
+              <li>Fry in butter for 2 minutes on each side.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 20. Hot and Sour Soup -->
+      <article class="recipe"
+               data-id="hot-sour-soup"
+               data-serves="4"
+               data-sweet="0" data-sour="5" data-spicy="4" data-salty="3">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/1529445893.jpg" alt="Hot and Sour Soup" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Hot and Sour Soup</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="mushroom" data-amount="150" data-unit="g" data-kcal="22">150 g mushroom</li>
+              <li data-name="vinegar" data-amount="30" data-unit="ml" data-kcal="18">30 ml vinegar</li>
+              <li data-name="soy sauce" data-amount="30" data-unit="ml" data-kcal="53">30 ml soy sauce</li>
+              <li data-name="chilli pepper" data-amount="2" data-unit="pcs" data-kcal="18">2 chilli pepper</li>
+              <li data-name="egg" data-amount="1" data-unit="pcs" data-kcal="72">1 egg</li>
+              <li data-name="vegetable stock" data-amount="1000" data-unit="ml" data-kcal="5">1000 ml vegetable stock</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Bring the stock to the boil.</li>
+              <li>Add the sliced mushrooms and chopped chilli and cook for 5 minutes.</li>
+              <li>Stir in the vinegar and soy sauce.</li>
+              <li>Slowly pour in the beaten egg while stirring.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 21. Cheese Toastie -->
+      <article class="recipe"
+               data-id="cheese-toastie"
+               data-serves="1"
+               data-sweet="0" data-sour="0" data-spicy="0" data-salty="4">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/xutquv1505330523.jpg" alt="Cheese Toastie" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Cheese Toastie</h3>
+          <p class="recipe-info">Serves 1</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="bread" data-amount="2" data-unit="pcs" data-kcal="80">2 bread</li>
+              <li data-name="cheddar cheese" data-amount="50" data-unit="g" data-kcal="403">50 g cheddar cheese</li>
+              <li data-name="butter" data-amount="10" data-unit="g" data-kcal="717">10 g butter</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Butter the outside of both slices of bread.</li>
+              <li>Put the grated cheese between the slices.</li>
+              <li>Fry in a pan for 3 minutes on each side until golden.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 22. Apple Crumble -->
+      <article class="recipe"
+               data-id="apple-crumble"
+               data-serves="6"
+               data-sweet="5" data-sour="2" data-spicy="0" data-salty="0">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/xvsurr1511719182.jpg" alt="Apple Crumble" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Apple Crumble</h3>
+          <p class="recipe-info">Serves 6</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="apple" data-amount="6" data-unit="pcs" data-kcal="95">6 apple</li>
+              <li data-name="flour" data-amount="150" data-unit="g" data-kcal="364">150 g flour</li>
+              <li data-name="butter" data-amount="100" data-unit="g" data-kcal="717">100 g butter</li>
+              <li data-name="sugar" data-amount="100" data-unit="g" data-kcal="387">100 g sugar</li>
+              <li data-name="oats" data-amount="50" data-unit="g" data-kcal="389">50 g oats</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Peel and slice the apples and put them in a baking dish.</li>
+              <li>Rub the butter into the flour, then mix in the sugar and oats.</li>
+              <li>Spread the crumble over the apples.</li>
+              <li>Bake at 180 °C for 35 minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 23. Spicy Chickpea Salad -->
+      <article class="recipe"
+               data-id="chickpea-salad"
+               data-serves="2"
+               data-sweet="0" data-sour="3" data-spicy="3" data-salty="2">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/tvtxpq1511464705.jpg" alt="Spicy Chickpea Salad" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Spicy Chickpea Salad</h3>
+          <p class="recipe-info">Serves 2</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="chickpeas" data-amount="400" data-unit="g" data-kcal="139">400 g chickpeas</li>
+              <li data-name="cucumber" data-amount="1" data-unit="pcs" data-kcal="45">1 cucumber</li>
+              <li data-name="tomato" data-amount="2" data-unit="pcs" data-kcal="22">2 tomato</li>
+              <li data-name="chilli pepper" data-amount="1" data-unit="pcs" data-kcal="18">1 chilli pepper</li>
+              <li data-name="lemon" data-amount="1" data-unit="pcs" data-kcal="17">1 lemon</li>
+              <li data-name="olive oil" data-amount="15" data-unit="ml" data-kcal="884">15 ml olive oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Drain and rinse the chickpeas.</li>
+              <li>Chop the cucumber, tomatoes and chilli.</li>
+              <li>Mix everything with the lemon juice and olive oil.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 24. Shakshuka -->
+      <article class="recipe"
+               data-id="shakshuka"
+               data-serves="2"
+               data-sweet="1" data-sour="2" data-spicy="3" data-salty="3">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/g373701551450225.jpg" alt="Shakshuka" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Shakshuka</h3>
+          <p class="recipe-info">Serves 2</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="egg" data-amount="4" data-unit="pcs" data-kcal="72">4 egg</li>
+              <li data-name="tomato" data-amount="4" data-unit="pcs" data-kcal="22">4 tomato</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="bell pepper" data-amount="1" data-unit="pcs" data-kcal="30">1 bell pepper</li>
+              <li data-name="chilli pepper" data-amount="1" data-unit="pcs" data-kcal="18">1 chilli pepper</li>
+              <li data-name="olive oil" data-amount="15" data-unit="ml" data-kcal="884">15 ml olive oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Fry the onion, pepper and chilli in the oil for 5 minutes.</li>
+              <li>Add the chopped tomatoes and cook until thick.</li>
+              <li>Make four small holes and crack an egg into each.</li>
+              <li>Cover and cook for 6 minutes until the eggs are set.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 25. Banana Pancakes -->
+      <article class="recipe"
+               data-id="banana-pancakes"
+               data-serves="2"
+               data-sweet="4" data-sour="0" data-spicy="0" data-salty="1">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/sywswr1511383814.jpg" alt="Banana Pancakes" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Banana Pancakes</h3>
+          <p class="recipe-info">Serves 2</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="banana" data-amount="1" data-unit="pcs" data-kcal="105">1 banana</li>
+              <li data-name="egg" data-amount="2" data-unit="pcs" data-kcal="72">2 egg</li>
+              <li data-name="flour" data-amount="50" data-unit="g" data-kcal="364">50 g flour</li>
+              <li data-name="milk" data-amount="60" data-unit="ml" data-kcal="64">60 ml milk</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Mash the banana in a bowl.</li>
+              <li>Whisk in the eggs, flour and milk.</li>
+              <li>Cook small spoonfuls in a hot pan for 1 minute on each side.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 26. Spanish Tortilla -->
+      <article class="recipe"
+               data-id="spanish-tortilla"
+               data-serves="4"
+               data-sweet="0" data-sour="0" data-spicy="0" data-salty="4">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/quuxsx1511476154.jpg" alt="Spanish Tortilla" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Spanish Tortilla</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="potato" data-amount="500" data-unit="g" data-kcal="77">500 g potato</li>
+              <li data-name="egg" data-amount="6" data-unit="pcs" data-kcal="72">6 egg</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="olive oil" data-amount="60" data-unit="ml" data-kcal="884">60 ml olive oil</li>
+              <li data-name="salt" data-amount="3" data-unit="g" data-kcal="0">3 g salt</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Slice the potatoes and onion thinly.</li>
+              <li>Cook them slowly in the olive oil for 20 minutes.</li>
+              <li>Mix them with the beaten eggs and salt.</li>
+              <li>Cook in a pan for 5 minutes, flip it with a plate, and cook 3 more minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 27. Ratatouille -->
+      <article class="recipe"
+               data-id="ratatouille"
+               data-serves="4"
+               data-sweet="2" data-sour="1" data-spicy="0" data-salty="2">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/wrpwuu1511786491.jpg" alt="Ratatouille" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Ratatouille</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="aubergine" data-amount="1" data-unit="pcs" data-kcal="110">1 aubergine</li>
+              <li data-name="courgette" data-amount="2" data-unit="pcs" data-kcal="33">2 courgette</li>
+              <li data-name="tomato" data-amount="4" data-unit="pcs" data-kcal="22">4 tomato</li>
+              <li data-name="bell pepper" data-amount="1" data-unit="pcs" data-kcal="30">1 bell pepper</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="olive oil" data-amount="30" data-unit="ml" data-kcal="884">30 ml olive oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Cut all the vegetables into chunks.</li>
+              <li>Fry the onion and pepper in the oil for 5 minutes.</li>
+              <li>Add the aubergine and courgette and cook for 10 minutes.</li>
+              <li>Add the tomatoes and simmer for 20 minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 28. Kidney Bean Curry -->
+      <article class="recipe"
+               data-id="kidney-bean-curry"
+               data-serves="4"
+               data-sweet="1" data-sour="1" data-spicy="4" data-salty="2">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/sywrsu1511463066.jpg" alt="Kidney Bean Curry" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Kidney Bean Curry</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="kidney beans" data-amount="400" data-unit="g" data-kcal="127">400 g kidney beans</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="tomato" data-amount="3" data-unit="pcs" data-kcal="22">3 tomato</li>
+              <li data-name="curry powder" data-amount="10" data-unit="g" data-kcal="325">10 g curry powder</li>
+              <li data-name="garlic" data-amount="2" data-unit="pcs" data-kcal="4">2 garlic</li>
+              <li data-name="sunflower oil" data-amount="15" data-unit="ml" data-kcal="884">15 ml sunflower oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Fry the onion and garlic in the oil.</li>
+              <li>Stir in the curry powder for 1 minute.</li>
+              <li>Add the tomatoes and beans and simmer for 15 minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 29. Tandoori Chicken -->
+      <article class="recipe"
+               data-id="tandoori-chicken"
+               data-serves="4"
+               data-sweet="0" data-sour="2" data-spicy="4" data-salty="3">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/qptpvt1487339892.jpg" alt="Tandoori Chicken" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Tandoori Chicken</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="chicken breast" data-amount="600" data-unit="g" data-kcal="165">600 g chicken breast</li>
+              <li data-name="yogurt" data-amount="150" data-unit="g" data-kcal="61">150 g yogurt</li>
+              <li data-name="lemon" data-amount="1" data-unit="pcs" data-kcal="17">1 lemon</li>
+              <li data-name="chilli powder" data-amount="10" data-unit="g" data-kcal="282">10 g chilli powder</li>
+              <li data-name="garlic" data-amount="3" data-unit="pcs" data-kcal="4">3 garlic</li>
+              <li data-name="salt" data-amount="3" data-unit="g" data-kcal="0">3 g salt</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Mix the yogurt, lemon juice, chilli powder, crushed garlic and salt.</li>
+              <li>Coat the chicken and leave it in the fridge for 1 hour.</li>
+              <li>Bake at 220 °C for 25 minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 30. Carrot Cake -->
+      <article class="recipe"
+               data-id="carrot-cake"
+               data-serves="8"
+               data-sweet="5" data-sour="0" data-spicy="0" data-salty="0">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/vrspxv1511722107.jpg" alt="Carrot Cake" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Carrot Cake</h3>
+          <p class="recipe-info">Serves 8</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="carrot" data-amount="3" data-unit="pcs" data-kcal="25">3 carrot</li>
+              <li data-name="flour" data-amount="200" data-unit="g" data-kcal="364">200 g flour</li>
+              <li data-name="sugar" data-amount="150" data-unit="g" data-kcal="387">150 g sugar</li>
+              <li data-name="egg" data-amount="3" data-unit="pcs" data-kcal="72">3 egg</li>
+              <li data-name="sunflower oil" data-amount="150" data-unit="ml" data-kcal="884">150 ml sunflower oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Grate the carrots.</li>
+              <li>Whisk the eggs, sugar and oil, then fold in the flour and carrots.</li>
+              <li>Bake in a lined tin at 180 °C for 40 minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 31. Key Lime Pie -->
+      <article class="recipe"
+               data-id="key-lime-pie"
+               data-serves="8"
+               data-sweet="4" data-sour="5" data-spicy="0" data-salty="0">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/qpqtuu1511386216.jpg" alt="Key Lime Pie" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Key Lime Pie</h3>
+          <p class="recipe-info">Serves 8</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="lime" data-amount="4" data-unit="pcs" data-kcal="20">4 lime</li>
+              <li data-name="condensed milk" data-amount="400" data-unit="g" data-kcal="321">400 g condensed milk</li>
+              <li data-name="egg" data-amount="3" data-unit="pcs" data-kcal="72">3 egg</li>
+              <li data-name="biscuits" data-amount="200" data-unit="g" data-kcal="480">200 g biscuits</li>
+              <li data-name="butter" data-amount="80" data-unit="g" data-kcal="717">80 g butter</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Crush the biscuits and mix them with the melted butter.</li>
+              <li>Press into a tin to make the base.</li>
+              <li>Whisk the condensed milk, egg yolks and lime juice and pour on top.</li>
+              <li>Bake at 160 °C for 15 minutes, then chill.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 32. Moroccan Carrot Soup -->
+      <article class="recipe"
+               data-id="carrot-soup"
+               data-serves="4"
+               data-sweet="2" data-sour="0" data-spicy="2" data-salty="2">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/jcr46d1614763831.jpg" alt="Moroccan Carrot Soup" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Moroccan Carrot Soup</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="carrot" data-amount="6" data-unit="pcs" data-kcal="25">6 carrot</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="vegetable stock" data-amount="1000" data-unit="ml" data-kcal="5">1000 ml vegetable stock</li>
+              <li data-name="cumin" data-amount="5" data-unit="g" data-kcal="375">5 g cumin</li>
+              <li data-name="olive oil" data-amount="20" data-unit="ml" data-kcal="884">20 ml olive oil</li>
+              <li data-name="honey" data-amount="10" data-unit="g" data-kcal="304">10 g honey</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Fry the onion and cumin in the oil.</li>
+              <li>Add the sliced carrots and stock and simmer for 25 minutes.</li>
+              <li>Blend until smooth and stir in the honey.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 33. Patatas Bravas -->
+      <article class="recipe"
+               data-id="patatas-bravas"
+               data-serves="4"
+               data-sweet="0" data-sour="1" data-spicy="4" data-salty="3">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/bvg8sn1763298713.jpg" alt="Patatas Bravas" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Patatas Bravas</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="potato" data-amount="700" data-unit="g" data-kcal="77">700 g potato</li>
+              <li data-name="tomato" data-amount="2" data-unit="pcs" data-kcal="22">2 tomato</li>
+              <li data-name="chilli powder" data-amount="5" data-unit="g" data-kcal="282">5 g chilli powder</li>
+              <li data-name="garlic" data-amount="2" data-unit="pcs" data-kcal="4">2 garlic</li>
+              <li data-name="olive oil" data-amount="40" data-unit="ml" data-kcal="884">40 ml olive oil</li>
+              <li data-name="salt" data-amount="3" data-unit="g" data-kcal="0">3 g salt</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Cut the potatoes into cubes and roast with half the oil at 210 °C for 35 minutes.</li>
+              <li>Cook the tomatoes, garlic and chilli powder in the rest of the oil to make a sauce.</li>
+              <li>Pour the sauce over the potatoes and add salt.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 34. Tomato Egg Stir Fry -->
+      <article class="recipe"
+               data-id="tomato-egg-stir-fry"
+               data-serves="2"
+               data-sweet="3" data-sour="2" data-spicy="0" data-salty="2">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/rwvw8q1765660071.jpg" alt="Tomato Egg Stir Fry" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Tomato Egg Stir Fry</h3>
+          <p class="recipe-info">Serves 2</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="tomato" data-amount="3" data-unit="pcs" data-kcal="22">3 tomato</li>
+              <li data-name="egg" data-amount="4" data-unit="pcs" data-kcal="72">4 egg</li>
+              <li data-name="sugar" data-amount="10" data-unit="g" data-kcal="387">10 g sugar</li>
+              <li data-name="salt" data-amount="2" data-unit="g" data-kcal="0">2 g salt</li>
+              <li data-name="sunflower oil" data-amount="15" data-unit="ml" data-kcal="884">15 ml sunflower oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Scramble the eggs in half the oil and take them out.</li>
+              <li>Fry the tomato wedges in the rest of the oil until soft.</li>
+              <li>Add the sugar, salt and eggs and stir for 1 minute.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 35. Kung Pao Chicken -->
+      <article class="recipe"
+               data-id="kung-pao-chicken"
+               data-serves="4"
+               data-sweet="2" data-sour="1" data-spicy="5" data-salty="4">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/1525872624.jpg" alt="Kung Pao Chicken" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Kung Pao Chicken</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="chicken breast" data-amount="400" data-unit="g" data-kcal="165">400 g chicken breast</li>
+              <li data-name="peanuts" data-amount="50" data-unit="g" data-kcal="567">50 g peanuts</li>
+              <li data-name="chilli pepper" data-amount="3" data-unit="pcs" data-kcal="18">3 chilli pepper</li>
+              <li data-name="soy sauce" data-amount="30" data-unit="ml" data-kcal="53">30 ml soy sauce</li>
+              <li data-name="sugar" data-amount="10" data-unit="g" data-kcal="387">10 g sugar</li>
+              <li data-name="vinegar" data-amount="15" data-unit="ml" data-kcal="18">15 ml vinegar</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Fry the chicken pieces until cooked.</li>
+              <li>Add the chillies and peanuts and fry for 1 minute.</li>
+              <li>Stir in the soy sauce, sugar and vinegar and cook until sticky.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 36. Bread and Butter Pudding -->
+      <article class="recipe"
+               data-id="bread-pudding"
+               data-serves="6"
+               data-sweet="5" data-sour="0" data-spicy="0" data-salty="1">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/xqwwpy1483908697.jpg" alt="Bread and Butter Pudding" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Bread and Butter Pudding</h3>
+          <p class="recipe-info">Serves 6</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="bread" data-amount="6" data-unit="pcs" data-kcal="80">6 bread</li>
+              <li data-name="butter" data-amount="50" data-unit="g" data-kcal="717">50 g butter</li>
+              <li data-name="milk" data-amount="500" data-unit="ml" data-kcal="64">500 ml milk</li>
+              <li data-name="egg" data-amount="3" data-unit="pcs" data-kcal="72">3 egg</li>
+              <li data-name="sugar" data-amount="60" data-unit="g" data-kcal="387">60 g sugar</li>
+              <li data-name="raisins" data-amount="50" data-unit="g" data-kcal="299">50 g raisins</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Butter the bread, cut it into triangles and layer it in a dish with the raisins.</li>
+              <li>Whisk the milk, eggs and sugar and pour it over.</li>
+              <li>Leave for 20 minutes, then bake at 180 °C for 35 minutes.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 37. Falafel -->
+      <article class="recipe"
+               data-id="falafel"
+               data-serves="4"
+               data-sweet="0" data-sour="0" data-spicy="2" data-salty="3">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/u5e9qq1763795441.jpg" alt="Falafel" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Falafel</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="chickpeas" data-amount="400" data-unit="g" data-kcal="139">400 g chickpeas</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="garlic" data-amount="2" data-unit="pcs" data-kcal="4">2 garlic</li>
+              <li data-name="flour" data-amount="30" data-unit="g" data-kcal="364">30 g flour</li>
+              <li data-name="cumin" data-amount="5" data-unit="g" data-kcal="375">5 g cumin</li>
+              <li data-name="sunflower oil" data-amount="100" data-unit="ml" data-kcal="884">100 ml sunflower oil</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Blend the chickpeas, onion, garlic and cumin.</li>
+              <li>Mix in the flour and shape into small balls.</li>
+              <li>Fry in the oil for 4 minutes until golden.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 38. French Onion Soup -->
+      <article class="recipe"
+               data-id="french-onion-soup"
+               data-serves="4"
+               data-sweet="2" data-sour="0" data-spicy="0" data-salty="4">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/xvrrux1511783685.jpg" alt="French Onion Soup" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">French Onion Soup</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="onion" data-amount="4" data-unit="pcs" data-kcal="44">4 onion</li>
+              <li data-name="butter" data-amount="40" data-unit="g" data-kcal="717">40 g butter</li>
+              <li data-name="vegetable stock" data-amount="1000" data-unit="ml" data-kcal="5">1000 ml vegetable stock</li>
+              <li data-name="bread" data-amount="4" data-unit="pcs" data-kcal="80">4 bread</li>
+              <li data-name="cheddar cheese" data-amount="80" data-unit="g" data-kcal="403">80 g cheddar cheese</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Cook the sliced onions slowly in butter for 30 minutes until brown.</li>
+              <li>Add the stock and simmer for 15 minutes.</li>
+              <li>Top each bowl with toast and cheese and grill until bubbling.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 39. Broccoli and Cheese Soup -->
+      <article class="recipe"
+               data-id="broccoli-cheese-soup"
+               data-serves="4"
+               data-sweet="0" data-sour="0" data-spicy="0" data-salty="3">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/tvvxpv1511191952.jpg" alt="Broccoli and Cheese Soup" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Broccoli and Cheese Soup</h3>
+          <p class="recipe-info">Serves 4</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="broccoli" data-amount="400" data-unit="g" data-kcal="34">400 g broccoli</li>
+              <li data-name="onion" data-amount="1" data-unit="pcs" data-kcal="44">1 onion</li>
+              <li data-name="vegetable stock" data-amount="800" data-unit="ml" data-kcal="5">800 ml vegetable stock</li>
+              <li data-name="cheddar cheese" data-amount="100" data-unit="g" data-kcal="403">100 g cheddar cheese</li>
+              <li data-name="butter" data-amount="20" data-unit="g" data-kcal="717">20 g butter</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Fry the onion in the butter.</li>
+              <li>Add the broccoli and stock and simmer for 15 minutes.</li>
+              <li>Blend, then stir in the grated cheese.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+
+      <!-- 40. Egg Drop Soup -->
+      <article class="recipe"
+               data-id="egg-drop-soup"
+               data-serves="2"
+               data-sweet="0" data-sour="0" data-spicy="1" data-salty="4">
+        <div class="photo-box">
+          <img class="recipe-photo" src="https://www.themealdb.com/images/media/meals/1529446137.jpg" alt="Egg Drop Soup" loading="lazy">
+        </div>
+        <div class="recipe-text">
+          <h3 class="recipe-title">Egg Drop Soup</h3>
+          <p class="recipe-info">Serves 2</p>
+          <details>
+            <summary>Ingredients and method</summary>
+            <ul class="recipe-ingredients">
+              <li data-name="egg" data-amount="2" data-unit="pcs" data-kcal="72">2 egg</li>
+              <li data-name="vegetable stock" data-amount="800" data-unit="ml" data-kcal="5">800 ml vegetable stock</li>
+              <li data-name="soy sauce" data-amount="15" data-unit="ml" data-kcal="53">15 ml soy sauce</li>
+              <li data-name="spring onion" data-amount="2" data-unit="pcs" data-kcal="5">2 spring onion</li>
+            </ul>
+            <ol class="recipe-steps">
+              <li>Bring the stock and soy sauce to the boil.</li>
+              <li>Slowly pour in the beaten eggs while stirring.</li>
+              <li>Top with sliced spring onion.</li>
+            </ol>
+          </details>
+        </div>
+      </article>
+      </div>
+    </section>
+
+    <!-- HELP -->
+    <section id="faq" class="panel quiet">
+      <h2>Good to know</h2>
+
+      <details>
+        <summary>It says I'm missing something I typed in</summary>
+        <p>
+          Either you don't have enough of it for the number of people you picked,
+          or you typed it in a different unit (grams instead of pieces, say).
+          The recipe page tells you which.
+        </p>
+      </details>
+
+      <details>
+        <summary>How is the match worked out?</summary>
+        <p>
+          For each ingredient in a recipe I check how much of what's needed you have.
+          The average of those is the ingredient match. The flavor match is how strong
+          your chosen flavor is in the recipe, out of 5. The final number is
+          70% ingredients and 30% flavor.
+        </p>
+      </details>
+
+      <details>
+        <summary>Why don't I see every recipe?</summary>
+        <p>
+          A recipe only shows up if you have at least one thing that goes in it.
+        </p>
+      </details>
+
+      <details>
+        <summary>Can I cook for more people than the recipe says?</summary>
+        <p>
+          Yes. Pick how many people you're feeding and every amount changes to match.
+          Pieces are rounded to the nearest half and grams or millilitres to whole numbers.
+        </p>
+      </details>
+
+      <details>
+        <summary>Are the calories exact?</summary>
+        <p>
+          Not quite. They come from average values for each ingredient, so treat
+          them as a guide rather than a food label.
+        </p>
+      </details>
+
+      <details>
+        <summary>Is anything saved?</summary>
+        <p>
+          No. It all runs in your browser and nothing is kept once you close the page.
+        </p>
+      </details>
+    </section>
+
+  </main>
+
+  <footer class="bottom">
+    <p>RecipeFinder · made for my IB Computer Science IA</p>
+    <p class="credit">Food photos from <a href="https://www.themealdb.com" target="_blank">TheMealDB</a></p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
